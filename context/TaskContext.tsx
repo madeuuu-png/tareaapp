@@ -29,23 +29,19 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
       setTasks([]);
       return;
     }
-
     try {
       setLoading(true);
       setError(null);
-
       const { data, error: fetchError } = await supabase
         .from('tasks')
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
-
+      
       if (fetchError) throw fetchError;
-
       setTasks(data || []);
     } catch (err: any) {
       setError(err.message || 'Error al cargar tareas');
-      console.error('Error al obtener tareas:', err);
     } finally {
       setLoading(false);
     }
@@ -53,28 +49,26 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
 
   // Crear una nueva tarea
   const createTask = async (task: Omit<InsertTask, 'user_id'>) => {
-    if (!user) {
-      return { error: 'Usuario no autenticado' };
-    }
-
+    if (!user) return { error: 'Usuario no autenticado' };
+    
     try {
+      const newTask: InsertTask = {
+        ...task,
+        user_id: user.id,
+      };
+
       const { data, error: insertError } = await supabase
         .from('tasks')
-        .insert([
-          {
-            ...task,
-            user_id: user.id,
-          },
-        ])
+        .insert(newTask)
         .select()
         .single();
-
+      
       if (insertError) throw insertError;
-
+      
       if (data) {
         setTasks((prev) => [data, ...prev]);
       }
-
+      
       return { error: null };
     } catch (err: any) {
       const errorMessage = err.message || 'Error al crear tarea';
